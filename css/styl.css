@@ -167,6 +167,36 @@ a:focus-visible,
 	will-change: transform;
 }
 
+.oda-etiket-ad {
+	display: none;
+}
+
+.oda-etiket.adli {
+	display: inline-grid;
+	grid-template-columns: 1fr max-content max-content max-content 1fr;
+	width: max-content;
+	justify-content: center;
+	gap: 0;
+	padding: 2px 7px;
+	line-height: 1.2;
+}
+
+.oda-etiket.adli .oda-etiket-ad {
+	display: block;
+	grid-column: 1 / -1;
+	text-align: center;
+	font-weight: 600;
+}
+
+.oda-etiket.adli .oda-etiket-nokta {
+	grid-column: 2;
+}
+
+.oda-etiket.adli .oda-etiket-nr,
+.oda-etiket.adli .oda-etiket-m2 {
+	margin-left: 5px;
+}
+
 .oda-etiket-nokta {
 	width: 6px;
 	height: 6px;
@@ -1041,6 +1071,13 @@ a:focus-visible,
 		width: 100%;
 		font-size: 0.75rem;
 		line-height: 1.25;
+	}
+
+	html[lang="en"] .plan2d:not(.genis) .plan2d-oda-adi {
+		white-space: normal;
+		text-wrap: balance;
+		overflow-wrap: break-word;
+		overflow: visible;
 	}
 
 	.plan2d.genis {

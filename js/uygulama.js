@@ -10,6 +10,7 @@ import { spacerKur } from './spacer.js';
 import { plan2dKur } from './plan2d.js';
 import { kolizjeKur, GOZ_YUKSEKLIGI } from './kolizje.js';
 import { odaAlani, katDengesi, wolneOzeti, formatujM2, formatujLiczbe } from './pole.js';
+import { METIN } from './dil.js';
 
 const DEPO_ANAHTAR = 'spacer_medyczny_statusy_v1';
 const DURUM_SIRASI = ['wolne', 'rezerwacja', 'wynajęte'];
@@ -93,7 +94,7 @@ function hashOdaOku(plan) {
 
 function ilerlemeGuncelle(yuzde) {
 	const y = Math.max(0, Math.min(100, Math.round(yuzde)));
-	el.yuklemeYazi.textContent = `Wczytywanie piętra… ${y}%`;
+	el.yuklemeYazi.textContent = METIN.yukleme(y);
 	el.yuklemeCubuk.setAttribute('aria-valuenow', String(y));
 	el.yuklemeDolgu.style.width = `${y}%`;
 }
@@ -113,7 +114,7 @@ function durumSpanOlustur(durum) {
 	nokta.className = 'durum-nokta';
 	nokta.setAttribute('aria-hidden', 'true');
 	const yazi = document.createElement('span');
-	yazi.textContent = durum;
+	yazi.textContent = METIN.durum[durum];
 	parca.append(nokta, yazi);
 	return parca;
 }
@@ -145,9 +146,9 @@ async function baslat() {
 				varliklar,
 				onBaglamKaybi: () => {
 					hataGoster(
-						'Utracono kontekst 3D',
-						'Połączenie z grafiką 3D zostało przerwane. Odśwież widok, aby kontynuować.',
-						'Odśwież stronę',
+						METIN.baglamBaslik,
+						METIN.baglamMetin,
+						METIN.yenile,
 						() => window.location.reload()
 					);
 				},
@@ -164,24 +165,25 @@ async function baslat() {
 			} catch (planErr) {
 				console.error('Plan yukleme hatasi:', planErr);
 				hataGoster(
-					'Błąd wczytywania',
-					'Nie udało się wczytać modelu. Sprawdź połączenie i spróbuj ponownie.',
-					'Spróbuj ponownie',
+					METIN.hataBaslik,
+					METIN.hataMetin,
+					METIN.tekrar,
 					() => baslat()
 				);
 				return;
 			}
 		} else {
 			hataGoster(
-				'Błąd wczytywania',
-				'Nie udało się wczytać modelu. Sprawdź połączenie i spróbuj ponownie.',
-				'Spróbuj ponownie',
+				METIN.hataBaslik,
+				METIN.hataMetin,
+				METIN.tekrar,
 				() => baslat()
 			);
 			return;
 		}
 	}
 
+	for (const oda of plan.odalar) oda.nazwa = METIN.odaAdi(oda);
 	const kolizje = kolizjeKur(plan);
 	const alanDengesi = katDengesi(plan);
 
@@ -309,7 +311,7 @@ async function baslat() {
 		seciliOda = oda;
 		if (sahne) sahne.secimAyarla(oda.id);
 		const lokalMi = oda.tur === 'lokal';
-		el.kartaNr.textContent = oda.nr ? `${lokalMi ? 'Lokal' : 'Pomieszczenie'} ${oda.nr}` : '';
+		el.kartaNr.textContent = oda.nr ? `${lokalMi ? METIN.lokal : METIN.oda} ${oda.nr}` : '';
 		el.kartaNr.hidden = !oda.nr;
 		el.kartaAd.textContent = oda.nazwa;
 		el.kartaM2.textContent = formatujM2(odaAlani(oda));
@@ -322,7 +324,7 @@ async function baslat() {
 		}
 
 		el.kartaZapas.hidden = true;
-		el.kartaKopiuj.textContent = 'Kopiuj link';
+		el.kartaKopiuj.textContent = METIN.kopyala;
 		el.kartaBildirim.textContent = '';
 		el.karta.hidden = false;
 	}
@@ -352,7 +354,7 @@ async function baslat() {
 			el.kartaZapas.hidden = false;
 			el.linkZapasowy.focus();
 			el.linkZapasowy.select();
-			el.kartaBildirim.textContent = 'Zaznaczono adres do skopiowania.';
+			el.kartaBildirim.textContent = METIN.adresSecildi;
 		};
 
 		if (!navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') {
@@ -363,11 +365,11 @@ async function baslat() {
 		try {
 			await navigator.clipboard.writeText(adres);
 			el.kartaZapas.hidden = true;
-			el.kartaKopiuj.textContent = 'Skopiowano';
-			el.kartaBildirim.textContent = 'Skopiowano link do schowka.';
+			el.kartaKopiuj.textContent = METIN.kopyalandi;
+			el.kartaBildirim.textContent = METIN.panoyaKopyalandi;
 			if (kopyaZamanlayici) clearTimeout(kopyaZamanlayici);
 			kopyaZamanlayici = setTimeout(() => {
-				el.kartaKopiuj.textContent = 'Kopiuj link';
+				el.kartaKopiuj.textContent = METIN.kopyala;
 			}, 1800);
 		} catch (err) {
 			console.warn('Schowek odrzucił zapis, pokazano pole zapasowe:', err);
@@ -390,11 +392,11 @@ async function baslat() {
 
 	function listeyiCiz() {
 		const ozet = wolneOzeti(plan.odalar, durumlar);
-		el.listeWolnaM2.textContent = `Wolna powierzchnia: ${formatujM2(ozet.wolneAlani)}`;
-		el.listeWolneSayisi.textContent = `${ozet.wolneSayisi} z ${ozet.toplamLokal} lokali`;
+		el.listeWolnaM2.textContent = METIN.bosAlan(formatujM2(ozet.wolneAlani));
+		el.listeWolneSayisi.textContent = METIN.bosSayisi(ozet.wolneSayisi, ozet.toplamLokal);
 
 		el.dengeMetni.textContent =
-			`Lokale ${formatujM2(alanDengesi.lokale)} + komunikacja i zaplecze ${formatujM2(alanDengesi.komunikacja)} + ściany, szyby i otwór schodów ${formatujM2(alanDengesi.sciany)} = ${formatujLiczbe(alanDengesi.katAlani)}\u00A0m²`;
+			METIN.denge(formatujM2(alanDengesi.lokale), formatujM2(alanDengesi.komunikacja), formatujM2(alanDengesi.sciany), formatujLiczbe(alanDengesi.katAlani));
 
 		const gorunen = suzgec === 'wolne'
 			? lokalOdalar.filter((o) => durumGetir(o.id) === 'wolne')
@@ -405,7 +407,7 @@ async function baslat() {
 		if (gorunen.length === 0) {
 			const bos = document.createElement('li');
 			bos.className = 'liste-bos';
-			bos.textContent = 'Brak wolnych lokali dla wybranego filtra.';
+			bos.textContent = METIN.bosListe;
 			el.listeSatirlar.appendChild(bos);
 			return;
 		}
@@ -449,7 +451,7 @@ async function baslat() {
 			const dBtn = document.createElement('button');
 			dBtn.type = 'button';
 			dBtn.className = `durum-btn ${DURUM_SINIF[st] || 'durum-wolne'}`;
-			dBtn.setAttribute('aria-label', `Zmień status lokalu ${oda.nr} ${oda.nazwa}, obecnie ${st}`);
+			dBtn.setAttribute('aria-label', METIN.durumDegistir(oda.nr, oda.nazwa, METIN.durum[st]));
 			dBtn.appendChild(durumSpanOlustur(st));
 			dBtn.addEventListener('click', () => {
 				const siradaki = DURUM_SIRASI[(DURUM_SIRASI.indexOf(durumGetir(oda.id)) + 1) % DURUM_SIRASI.length];
@@ -473,9 +475,9 @@ async function baslat() {
 			const wBtn = document.createElement('button');
 			wBtn.type = 'button';
 			wBtn.className = 'satir-wejdz';
-			wBtn.textContent = 'Wejdź';
+			wBtn.textContent = METIN.gir;
 			wBtn.disabled = !sahne;
-			wBtn.setAttribute('aria-label', `Wejdź do lokalu ${oda.nr} ${oda.nazwa}`);
+			wBtn.setAttribute('aria-label', METIN.lokaleGir(oda.nr, oda.nazwa));
 			wBtn.addEventListener('click', () => {
 				if (sahne) spaceraGec(oda, true);
 			});
@@ -546,8 +548,8 @@ async function baslat() {
 		if (yardimGosterildi) return;
 		const dokunmatik = dokunmatikMi();
 		el.wskazowka.textContent = dokunmatik
-			? 'Przesuń palcem, aby się rozejrzeć. Dotknij podłogi, aby podejść.'
-			: 'Przeciągnij, aby się rozejrzeć. Kliknij podłogę, aby podejść. Klawisze WASD lub strzałki: chodzenie.';
+			? METIN.dokunmatikYardim
+			: METIN.fareYardim;
 		el.wskazowka.hidden = false;
 		if (!dokunmatik) {
 			if (yardimZamanlayici) clearTimeout(yardimZamanlayici);

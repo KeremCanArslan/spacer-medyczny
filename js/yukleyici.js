@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { METIN } from './dil.js';
 
 /**
  * Ayni anda en fazla sinir adet gorev calistirir (python3 -m http.server'in
@@ -329,11 +330,16 @@ export async function varliklariYukle(onIlerleme) {
 		if (tanim.normal) dokuAdlari.add(tanim.normal);
 	}
 
+	const dokuGirdileri = Array.from(dokuAdlari, (ad) => [
+		ad,
+		`varlik/doku/${ad === 'tabliczki' ? METIN.tabelaDokusu : ad}.webp`,
+	]);
+	const dokuYollari = new Set(dokuGirdileri.map(([, yol]) => yol));
+
 	// Kullanilmayan doku tahminlerini cikar ki %100'e temiz ulassin
 	for (const k of Array.from(dosyaBeklenen.keys())) {
 		if (k.startsWith('varlik/doku/') && k !== 'varlik/doku/widok.webp') {
-			const ad = k.slice('varlik/doku/'.length, -'.webp'.length);
-			if (!dokuAdlari.has(ad)) {
+			if (!dokuYollari.has(k)) {
 				dosyaBeklenen.delete(k);
 				dosyaIndirilen.delete(k);
 			}
@@ -343,8 +349,7 @@ export async function varliklariYukle(onIlerleme) {
 	// Asama 2: kullanilan dokulari sinirli paralellikte indir
 	const dokular = new Map();
 	await sinirliParalel(
-		Array.from(dokuAdlari).map((ad) => async () => {
-			const yol = `varlik/doku/${ad}.webp`;
+		dokuGirdileri.map(([ad, yol]) => async () => {
 			if (!dosyaBeklenen.has(yol)) {
 				dosyaBeklenen.set(yol, boyutlar[yol] || 0);
 				dosyaIndirilen.set(yol, 0);

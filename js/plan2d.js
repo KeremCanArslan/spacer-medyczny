@@ -4,6 +4,7 @@
  * odaya basinca yumusak gecis, telefonda kucuk baslar / dokununca buyur.
  */
 import { DURUM_RENK } from './sahne.js';
+import { METIN } from './dil.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -43,11 +44,11 @@ function bosAlanEtiketiKur(plan) {
 	);
 
 	return function bosAlanEtiketi(x, y) {
-		if (y < 0 || y > holUstY) return 'Korytarz';
+		if (y < 0 || y > holUstY) return METIN.koridor;
 		if (y < resepcjaUstY) {
-			return x >= holSolX && x <= resepcjaSagX ? 'Hol główny' : 'Korytarz';
+			return x >= holSolX && x <= resepcjaSagX ? METIN.hol : METIN.koridor;
 		}
-		return x >= holSolX && x <= ortaSagX ? 'Hol główny' : 'Korytarz';
+		return x >= holSolX && x <= ortaSagX ? METIN.hol : METIN.koridor;
 	};
 }
 
@@ -72,8 +73,8 @@ export function plan2dKur({ kapsayici, plan, durumGetir, onOdaSec, onNoktaSec })
 	buyutDugme.type = 'button';
 	buyutDugme.className = 'plan2d-ac-dugme';
 	buyutDugme.setAttribute('aria-expanded', 'true');
-	buyutDugme.setAttribute('aria-label', 'Zmniejsz plan piętra');
-	buyutDugme.textContent = 'Zamknij';
+	buyutDugme.setAttribute('aria-label', METIN.planiKucult);
+	buyutDugme.textContent = METIN.kapat;
 	buyutDugme.hidden = true;
 
 	ustSatir.append(odaEtiketi, buyutDugme);
@@ -86,7 +87,7 @@ export function plan2dKur({ kapsayici, plan, durumGetir, onOdaSec, onNoktaSec })
 		viewBox: `0 0 ${katW} ${katD}`,
 		class: 'plan2d-svg',
 		role: 'group',
-		'aria-label': 'Miniatura planu piętra',
+		'aria-label': METIN.kucukPlan,
 	});
 
 	// Zemin
@@ -239,7 +240,7 @@ export function plan2dKur({ kapsayici, plan, durumGetir, onOdaSec, onNoktaSec })
 		if (kucukMobil) {
 			svgKutu.setAttribute('role', 'button');
 			svgKutu.setAttribute('tabindex', '0');
-			svgKutu.setAttribute('aria-label', 'Powiększ plan piętra');
+			svgKutu.setAttribute('aria-label', METIN.planiBuyut);
 			svgKutu.setAttribute('aria-expanded', 'false');
 			svg.setAttribute('aria-hidden', 'true');
 			for (const item of odaOgeleri.values()) {

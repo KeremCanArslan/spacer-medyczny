@@ -2,8 +2,9 @@
  * Saf alan hesaplama islevleri (plan.json olculerinden).
  * Koordinat sikistirma ile dikdortgen birlesimi ust uste binenleri iki kez saymaz.
  */
+import { METIN } from './dil.js';
 
-const PL_SAYI = new Intl.NumberFormat('pl-PL', {
+const PL_SAYI = new Intl.NumberFormat(METIN.sayiDili, {
 	minimumFractionDigits: 1,
 	maximumFractionDigits: 1,
 });
@@ -165,7 +166,7 @@ export function wolneOzeti(odalar, durumlar) {
 }
 
 /**
- * Lehce bicimli m2 metni (ondalik virgul, bolunmez bosluk).
+ * Yerel m2 metni (bolunmez bosluk).
  * @param {number} deger
  * @returns {string}
  */
@@ -174,7 +175,7 @@ export function formatujM2(deger) {
 }
 
 /**
- * Yalniz Lehce ondalik sayi (birimsiz).
+ * Yerel ondalik sayi (birimsiz).
  * @param {number} deger
  * @returns {string}
  */

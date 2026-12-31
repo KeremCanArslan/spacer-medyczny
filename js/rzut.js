@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { odaAlani, formatujM2 } from './pole.js';
+import { METIN } from './dil.js';
 
 const POLAR_MIN = THREE.MathUtils.degToRad(15);
 const POLAR_MAX = THREE.MathUtils.degToRad(68);
@@ -392,6 +393,12 @@ export function rzutKur({
 		m2.textContent = formatujM2(odaAlani(oda));
 
 		el.append(nokta, nr, m2);
+		if (METIN.etiketteAd) {
+			const ad = document.createElement('span');
+			ad.className = 'oda-etiket-ad';
+			ad.textContent = oda.nazwa;
+			el.prepend(ad);
+		}
 		etiketKatmani.appendChild(el);
 
 		etiketler.push({
@@ -421,6 +428,7 @@ export function rzutKur({
 
 		for (let i = 0; i < etiketler.length; i++) {
 			etiketler[i].el.classList.remove('dar');
+			if (METIN.etiketteAd) etiketler[i].el.classList.remove('adli');
 		}
 		for (let i = 0; i < etiketler.length; i++) {
 			const r = etiketler[i].el.getBoundingClientRect();
@@ -441,6 +449,20 @@ export function rzutKur({
 			}
 		}
 
+		if (METIN.etiketteAd && !mobil) {
+			for (const item of etiketler) {
+				item.el.classList.remove('dar');
+				item.el.classList.add('adli');
+			}
+			for (const item of etiketler) {
+				const r = item.el.getBoundingClientRect();
+				if (r.width > 0 && r.height > 0) {
+					item.adW = Math.ceil(r.width);
+					item.adH = Math.ceil(r.height);
+				}
+			}
+			for (const item of etiketler) item.el.classList.remove('adli');
+		}
 		for (let i = 0; i < etiketler.length; i++) {
 			etiketler[i].el.classList.toggle('dar', etiketler[i].dar);
 		}
@@ -456,6 +478,9 @@ export function rzutKur({
 	}
 
 	const proj = new THREE.Vector3();
+	const adKaymalari = METIN.etiketteAd ? [0, -10, 10, -20, 20, -30, 30, -38, 38] : null;
+	const odaDuzlemi = METIN.etiketteAd ? new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.022) : null;
+	const adMerkezi = METIN.etiketteAd ? new THREE.Vector3() : null;
 
 	function etiketleriGuncelle() {
 		if (!etkin) return;
@@ -472,7 +497,7 @@ export function rzutKur({
 
 		const yerlesen = [];
 
-		function sigarMi(cx, cy, bw, bh) {
+		function sigarMi(cx, cy, bw, bh, kendiIndex) {
 			const x0 = cx - bw * 0.5;
 			const x1 = cx + bw * 0.5;
 			const y0 = cy - bh * 0.5;
@@ -481,6 +506,7 @@ export function rzutKur({
 				return false;
 			}
 			for (let j = 0; j < yerlesen.length; j++) {
+				if (j === kendiIndex) continue;
 				const r = yerlesen[j];
 				if (x0 < r[2] + 4 && x1 > r[0] - 4 && y0 < r[3] + 3 && y1 > r[1] - 3) {
 					return false;
@@ -491,6 +517,7 @@ export function rzutKur({
 
 		for (let i = 0; i < etiketler.length; i++) {
 			const item = etiketler[i];
+			if (METIN.etiketteAd) item.el.classList.remove('adli');
 			proj.copy(item.pos).project(camera);
 			if (proj.z < -1 || proj.z > 1) {
 				if (item.gorunur) {
@@ -521,6 +548,7 @@ export function rzutKur({
 			} else {
 				const x0 = secilen.cx - secilen.bw * 0.5;
 				const y0 = secilen.cy - secilen.bh * 0.5;
+				if (METIN.etiketteAd && !mobil) item.kutuIndex = yerlesen.length;
 				yerlesen.push([x0, y0, x0 + secilen.bw, y0 + secilen.bh]);
 				if (item.dar !== secilen.dar) {
 					item.el.classList.toggle('dar', secilen.dar);
@@ -530,6 +558,36 @@ export function rzutKur({
 				if (!item.gorunur) {
 					item.el.style.visibility = 'visible';
 					item.gorunur = true;
+				}
+			}
+		}
+
+		// Gorunen etiketlerin kutularini koruyarak oda adi icin yer ara.
+		if (METIN.etiketteAd && !mobil) {
+			for (const item of etiketler) {
+				if (!item.gorunur || !item.adW || !item.adH) continue;
+				proj.copy(item.pos).project(camera);
+				const sx = (proj.x * 0.5 + 0.5) * w;
+				const sy = (-proj.y * 0.5 + 0.5) * h;
+				for (const kayma of adKaymalari) {
+					const cy = sy + kayma;
+					if (!sigarMi(sx, cy, item.adW, item.adH, item.kutuIndex)) continue;
+					if (kayma !== 0) {
+						ndc.set(Math.round(sx) / w * 2 - 1, 1 - Math.round(cy) / h * 2);
+						raycaster.setFromCamera(ndc, camera);
+						if (!raycaster.ray.intersectPlane(odaDuzlemi, adMerkezi)) continue;
+						const { oda } = item;
+						if (adMerkezi.x < oda.x0 || adMerkezi.x > oda.x1 ||
+							-adMerkezi.z < oda.y0 || -adMerkezi.z > oda.y1) continue;
+					}
+					const x0 = sx - item.adW * 0.5;
+					const y0 = cy - item.adH * 0.5;
+					yerlesen[item.kutuIndex] = [x0, y0, x0 + item.adW, y0 + item.adH];
+					item.el.classList.remove('dar');
+					item.dar = false;
+					item.el.classList.add('adli');
+					item.el.style.transform = `translate3d(${Math.round(sx)}px, ${Math.round(cy)}px, 0) translate(-50%, -50%)`;
+					break;
 				}
 			}
 		}
@@ -557,6 +615,13 @@ export function rzutKur({
 	let suruklendi = false;
 
 	function odaIsinla(clientX, clientY) {
+		for (const item of etiketler) {
+			if (!item.gorunur) continue;
+			const { left, right, top, bottom } = item.el.getBoundingClientRect();
+			if (clientX >= left && clientX <= right && clientY >= top && clientY <= bottom) {
+				return item.oda;
+			}
+		}
 		const rect = canvas.getBoundingClientRect();
 		if (rect.width <= 0 || rect.height <= 0) return null;
 		ndc.x = ((clientX - rect.left) / rect.width) * 2 - 1;

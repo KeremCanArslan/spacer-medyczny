@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<base href="../">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+	<meta name="theme-color" content="#efebe2">
+	<meta name="robots" content="noindex">
+	<meta name="description" content="Interactive 3D floor plan, eye-level walk and unit list for a sample medical centre measuring 28 × 40 m.">
+	<title>Floor 1 | Sample medical centre</title>
+	<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='2' fill='%23efebe2'/%3E%3Crect x='3' y='3' width='10' height='10' fill='none' stroke='%2322302a' stroke-width='1.5'/%3E%3C/svg%3E">
+	<link rel="preload" href="./varlik/font/HankenGrotesk.woff2" as="font" type="font/woff2" crossorigin>
+	<link rel="stylesheet" href="css/styl.css?v=2">
+	<script type="importmap">
+		{
+			"imports": {
+				"three": "./vendor/three.module.js",
+				"three/addons/": "./vendor/addons/"
+			}
+		}
+	</script>
+</head>
+<body>
+	<a class="pomin-link" href="en/#scena-kapsayici" onclick="event.preventDefault(); document.getElementById('scena-kapsayici').focus()">Skip to the floor view</a>
+
+	<main id="scena-kapsayici" class="scena-kapsayici" tabindex="-1">
+		<canvas id="scena" aria-label="Interactive 3D view of floor 1"></canvas>
+		<div id="etiket-katmani" class="etiket-katmani" aria-hidden="true"></div>
+
+		<div id="webgl-uyari" class="webgl-uyari" role="alert" hidden>
+			<div class="uyari-kutu">
+				<h2>3D view unavailable</h2>
+				<p>This browser does not support 3D graphics (WebGL 2).</p>
+				<p class="uyari-alt">The unit list and the area summary are still available.</p>
+			</div>
+		</div>
+	</main>
+
+	<header class="ust-cubuk">
+		<div class="baslik-kutu">
+			<h1>Floor 1</h1>
+			<p class="podtytul">sample medical centre</p>
+		</div>
+
+		<nav class="mod-gecis" aria-label="View mode">
+			<button type="button" id="btn-rzut" class="mod-btn" data-mod="rzut" aria-pressed="true">3D plan</button>
+			<button type="button" id="btn-spacer" class="mod-btn" data-mod="spacer" aria-pressed="false">Walk</button>
+			<button type="button" id="btn-lista" class="mod-btn" data-mod="lista" aria-pressed="false">Units</button>
+		</nav>
+	</header>
+
+	<aside id="plan2d" class="plan2d" aria-label="Floor plan in walk mode" hidden></aside>
+
+	<aside id="karta-pokoju" class="karta-pokoju" aria-label="Room details" hidden>
+		<div class="karta-ust">
+			<div class="karta-baslik-grup">
+				<span id="karta-nr" class="karta-nr"></span>
+				<h2 id="karta-ad" class="karta-ad"></h2>
+			</div>
+			<button type="button" id="karta-kapat" class="kapat-btn" aria-label="Close card">×</button>
+		</div>
+
+		<dl class="karta-bilgi">
+			<div class="karta-satir">
+				<dt>Area</dt>
+				<dd id="karta-m2" class="sayisal"></dd>
+			</div>
+			<div id="karta-durum-satir" class="karta-satir">
+				<dt>Status</dt>
+				<dd id="karta-durum" class="durum-etiket"></dd>
+			</div>
+		</dl>
+
+		<div class="karta-eylemler">
+			<button type="button" id="karta-wejdz" class="btn-birincil">Walk in</button>
+			<button type="button" id="karta-kopiuj" class="btn-ikincil">Copy link</button>
+		</div>
+
+		<div id="karta-zapas" class="karta-zapas" hidden>
+			<label for="link-zapasowy">Copy the address:</label>
+			<input id="link-zapasowy" type="text" readonly autocomplete="off" spellcheck="false">
+		</div>
+
+		<p id="karta-bildirim" class="sr-only" aria-live="polite"></p>
+	</aside>
+
+	<aside id="panel-listy" class="panel-listy" aria-label="Units" hidden>
+		<div class="liste-ust">
+			<div class="liste-ozet">
+				<h2 id="liste-wolna-m2" class="liste-buyuk sayisal">Available area: 0.0&nbsp;m²</h2>
+				<p id="liste-wolne-sayisi" class="liste-alt sayisal">0 of 0 units</p>
+			</div>
+
+			<div class="liste-denetimler">
+				<div class="suzgec-grup" role="group" aria-label="Filter units">
+					<button type="button" id="suzgec-hepsi" class="suzgec-btn" data-suzgec="wszystkie" aria-pressed="true">All</button>
+					<button type="button" id="suzgec-wolne" class="suzgec-btn" data-suzgec="wolne" aria-pressed="false">Available</button>
+				</div>
+				<button type="button" id="btn-sifirla" class="btn-yazi">Reset statuses</button>
+			</div>
+
+			<p class="liste-not">Status changes are saved only in this browser.</p>
+		</div>
+
+		<div class="liste-govde">
+			<ul id="liste-satirlar" class="liste-satirlar"></ul>
+		</div>
+
+		<div class="liste-denge">
+			<p id="denge-metni" class="sayisal"></p>
+		</div>
+	</aside>
+
+	<div id="wskazowka" class="wskazowka" role="status" aria-live="polite" hidden></div>
+
+	<footer id="stopka" class="stopka">
+		<small>Personal sample project. The floor measures 28&nbsp;×&nbsp;40&nbsp;m.</small>
+	</footer>
+
+	<div id="ekran-ladowania" class="ekran-kaplama" role="status" aria-live="polite">
+		<div class="yukleme-kutu">
+			<p id="yukleme-yazi" class="yukleme-yazi sayisal">Loading the floor… 0%</p>
+			<div class="yukleme-ray" role="progressbar" aria-label="Loading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="yukleme-cubuk">
+				<div id="yukleme-dolgu" class="yukleme-dolgu"></div>
+			</div>
+		</div>
+	</div>
+
+	<div id="ekran-bledu" class="ekran-kaplama" role="alert" hidden>
+		<div class="uyari-kutu">
+			<h2 id="hata-baslik">Loading error</h2>
+			<p id="hata-metin">The model could not be loaded. Check your connection and try again.</p>
+			<button type="button" id="hata-yenile" class="btn-birincil">Try again</button>
+		</div>
+	</div>
+
+	<script type="module" src="./js/uygulama.js"></script>
+</body>
+</html>

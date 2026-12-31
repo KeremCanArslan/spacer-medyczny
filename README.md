@@ -4,6 +4,8 @@ Przykładowe centrum medyczne na jednej kondygnacji 28 × 40 m. Układ jest przy
 
 **Demo:** https://keremcanarslan.github.io/spacer-medyczny/
 
+**English version:** https://keremcanarslan.github.io/spacer-medyczny/en/
+
 - rzut 3D z nazwami i metrażem pomieszczeń
 - spacer z poziomu oczu, na komputerze i na telefonie
 - lista lokali ze statusem: wolny, rezerwacja, wynajęty
