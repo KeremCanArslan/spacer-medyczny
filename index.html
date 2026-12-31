@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="pl">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+	<meta name="theme-color" content="#efebe2">
+	<meta name="robots" content="noindex">
+	<meta name="description" content="Interaktywny rzut 3D, spacer po piętrze oraz lista lokali przykładowego centrum medycznego o wymiarach 28 × 40 m.">
+	<title>Piętro 1 – przykładowe centrum medyczne</title>
+	<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='2' fill='%23efebe2'/%3E%3Crect x='3' y='3' width='10' height='10' fill='none' stroke='%2322302a' stroke-width='1.5'/%3E%3C/svg%3E">
+	<link rel="preload" href="./varlik/font/HankenGrotesk.woff2" as="font" type="font/woff2" crossorigin>
+	<link rel="stylesheet" href="./css/styl.css">
+	<script type="importmap">
+		{
+			"imports": {
+				"three": "./vendor/three.module.js",
+				"three/addons/": "./vendor/addons/"
+			}
+		}
+	</script>
+</head>
+<body>
+	<a class="pomin-link" href="#scena-kapsayici">Przejdź do widoku piętra</a>
+
+	<main id="scena-kapsayici" class="scena-kapsayici" tabindex="-1">
+		<canvas id="scena" aria-label="Interaktywny widok 3D pierwszego piętra"></canvas>
+		<div id="etiket-katmani" class="etiket-katmani" aria-hidden="true"></div>
+
+		<div id="webgl-uyari" class="webgl-uyari" role="alert" hidden>
+			<div class="uyari-kutu">
+				<h2>Widok 3D niedostępny</h2>
+				<p>Ta przeglądarka nie obsługuje grafiki 3D (WebGL 2).</p>
+				<p class="uyari-alt">Lista lokali oraz zestawienie powierzchni pozostają dostępne.</p>
+			</div>
+		</div>
+	</main>
+
+	<header class="ust-cubuk">
+		<div class="baslik-kutu">
+			<h1>Piętro 1</h1>
+			<p class="podtytul">przykładowe centrum medyczne</p>
+		</div>
+
+		<nav class="mod-gecis" aria-label="Tryb widoku">
+			<button type="button" id="btn-rzut" class="mod-btn" data-mod="rzut" aria-pressed="true">Rzut 3D</button>
+			<button type="button" id="btn-spacer" class="mod-btn" data-mod="spacer" aria-pressed="false">Spacer</button>
+			<button type="button" id="btn-lista" class="mod-btn" data-mod="lista" aria-pressed="false">Lista lokali</button>
+		</nav>
+	</header>
+
+	<aside id="plan2d" class="plan2d" aria-label="Plan piętra w trybie spaceru" hidden></aside>
+
+	<aside id="karta-pokoju" class="karta-pokoju" aria-label="Szczegóły pomieszczenia" hidden>
+		<div class="karta-ust">
+			<div class="karta-baslik-grup">
+				<span id="karta-nr" class="karta-nr"></span>
+				<h2 id="karta-ad" class="karta-ad"></h2>
+			</div>
+			<button type="button" id="karta-kapat" class="kapat-btn" aria-label="Zamknij kartę">×</button>
+		</div>
+
+		<dl class="karta-bilgi">
+			<div class="karta-satir">
+				<dt>Powierzchnia</dt>
+				<dd id="karta-m2" class="sayisal"></dd>
+			</div>
+			<div id="karta-durum-satir" class="karta-satir">
+				<dt>Status</dt>
+				<dd id="karta-durum" class="durum-etiket"></dd>
+			</div>
+		</dl>
+
+		<div class="karta-eylemler">
+			<button type="button" id="karta-wejdz" class="btn-birincil">Wejdź</button>
+			<button type="button" id="karta-kopiuj" class="btn-ikincil">Kopiuj link</button>
+		</div>
+
+		<div id="karta-zapas" class="karta-zapas" hidden>
+			<label for="link-zapasowy">Skopiuj adres:</label>
+			<input id="link-zapasowy" type="text" readonly autocomplete="off" spellcheck="false">
+		</div>
+
+		<p id="karta-bildirim" class="sr-only" aria-live="polite"></p>
+	</aside>
+
+	<aside id="panel-listy" class="panel-listy" aria-label="Lista lokali" hidden>
+		<div class="liste-ust">
+			<div class="liste-ozet">
+				<h2 id="liste-wolna-m2" class="liste-buyuk sayisal">Wolna powierzchnia: 0,0&nbsp;m²</h2>
+				<p id="liste-wolne-sayisi" class="liste-alt sayisal">0 z 0 lokali</p>
+			</div>
+
+			<div class="liste-denetimler">
+				<div class="suzgec-grup" role="group" aria-label="Filtruj lokale">
+					<button type="button" id="suzgec-hepsi" class="suzgec-btn" data-suzgec="wszystkie" aria-pressed="true">Wszystkie</button>
+					<button type="button" id="suzgec-wolne" class="suzgec-btn" data-suzgec="wolne" aria-pressed="false">Wolne</button>
+				</div>
+				<button type="button" id="btn-sifirla" class="btn-yazi">Przywróć statusy początkowe</button>
+			</div>
+
+			<p class="liste-not">Zmiana statusu zapisuje się tylko w tej przeglądarce.</p>
+		</div>
+
+		<div class="liste-govde">
+			<ul id="liste-satirlar" class="liste-satirlar"></ul>
+		</div>
+
+		<div class="liste-denge">
+			<p id="denge-metni" class="sayisal"></p>
+		</div>
+	</aside>
+
+	<div id="wskazowka" class="wskazowka" role="status" aria-live="polite" hidden></div>
+
+	<footer id="stopka" class="stopka">
+		<small>Przykładowy układ na podstawie opisu zlecenia. Wymiary piętra 28&nbsp;×&nbsp;40&nbsp;m według opisu.</small>
+	</footer>
+
+	<div id="ekran-ladowania" class="ekran-kaplama" role="status" aria-live="polite">
+		<div class="yukleme-kutu">
+			<p id="yukleme-yazi" class="yukleme-yazi sayisal">Wczytywanie piętra… 0%</p>
+			<div class="yukleme-ray" role="progressbar" aria-label="Postęp wczytywania" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="yukleme-cubuk">
+				<div id="yukleme-dolgu" class="yukleme-dolgu"></div>
+			</div>
+		</div>
+	</div>
+
+	<div id="ekran-bledu" class="ekran-kaplama" role="alert" hidden>
+		<div class="uyari-kutu">
+			<h2 id="hata-baslik">Błąd wczytywania</h2>
+			<p id="hata-metin">Nie udało się wczytać modelu. Sprawdź połączenie i spróbuj ponownie.</p>
+			<button type="button" id="hata-yenile" class="btn-birincil">Spróbuj ponownie</button>
+		</div>
+	</div>
+
+	<script type="module" src="./js/uygulama.js"></script>
+</body>
+</html>
